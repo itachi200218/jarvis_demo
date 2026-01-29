@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createWorkspace } from "../api/workspace";
 import WorkspaceChatAdapter from "./WorkspaceChatAdapter";
 import InviteNotifications from "./InviteNotifications";
@@ -7,37 +7,25 @@ export default function WorkspacesPage() {
   const [workspaceId, setWorkspaceId] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // ✅ RESTORE workspace after refresh
   useEffect(() => {
-    const savedWorkspace = localStorage.getItem("active_workspace");
-    if (savedWorkspace) {
-      setWorkspaceId(savedWorkspace);
-    }
+    const saved = localStorage.getItem("active_workspace");
+    if (saved) setWorkspaceId(saved);
   }, []);
 
   const handleCreate = async () => {
-    try {
-      setLoading(true);
-      const res = await createWorkspace("My Workspace");
-
-      // ✅ SAVE workspace
-      setWorkspaceId(res.data.workspace_id);
-      localStorage.setItem("active_workspace", res.data.workspace_id);
-    } catch (err) {
-      alert("Please login to create workspace");
-    } finally {
-      setLoading(false);
-    }
+    setLoading(true);
+    const res = await createWorkspace("My Workspace");
+    setWorkspaceId(res.data.workspace_id);
+    localStorage.setItem("active_workspace", res.data.workspace_id);
+    setLoading(false);
   };
 
   return (
     <div style={{ padding: 20 }}>
-
-      {/* 🔔 INVITE NOTIFICATIONS */}
       <InviteNotifications
         onJoin={(id) => {
           setWorkspaceId(id);
-          localStorage.setItem("active_workspace", id); // ✅ SAVE on accept
+          localStorage.setItem("active_workspace", id);
         }}
       />
 
@@ -49,9 +37,7 @@ export default function WorkspacesPage() {
         </button>
       )}
 
-      {workspaceId && (
-        <WorkspaceChatAdapter workspaceId={workspaceId} />
-      )}
+      {workspaceId && <WorkspaceChatAdapter workspaceId={workspaceId} />}
     </div>
   );
 }

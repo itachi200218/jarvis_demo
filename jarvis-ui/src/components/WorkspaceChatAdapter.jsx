@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import {
   sendMessage,
   getMessages,
-  inviteMember
+  inviteMember,
+  sendTyping,
+  getTyping,
 } from "../api/workspace";
 import "../styles/workspace-chat.css";
 
@@ -11,34 +13,46 @@ export default function WorkspaceChatAdapter({ workspaceId }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
 
-  // invite state
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviting, setInviting] = useState(false);
 
-  // ✅ typing state (frontend-only)
-  const [isTyping, setIsTyping] = useState(false);
-  const typingTimeout = useRef(null);
+  const [typingUser, setTypingUser] = useState(null);
 
   const bottomRef = useRef(null);
+  const typingCooldown = useRef(false);
   const navigate = useNavigate();
 
+  // 🔑 current logged in user
+  const myEmail = sessionStorage.getItem("user_email");
+// STATE
+const [typingUsers, setTypingUsers] = useState([]);
   /* ============================
-     🔁 MESSAGE SYNC (POLLING)
+     MESSAGE POLLING
   ============================ */
   useEffect(() => {
     if (!workspaceId) return;
 
     const loadMessages = async () => {
-      try {
-        const res = await getMessages(workspaceId);
-        setMessages(res.data || []);
-      } catch (err) {
-        console.error("Failed to load messages", err);
-      }
+      const res = await getMessages(workspaceId);
+      setMessages(res.data || []);
     };
 
     loadMessages();
     const interval = setInterval(loadMessages, 2000);
+    return () => clearInterval(interval);
+  }, [workspaceId]);
+
+  /* ============================
+     TYPING POLLING
+  ============================ */
+  useEffect(() => {
+    if (!workspaceId) return;
+
+    const interval = setInterval(async () => {
+      const res = await getTyping(workspaceId);
+      setTypingUser(res.data?.user || null);
+    }, 1000);
+
     return () => clearInterval(interval);
   }, [workspaceId]);
 
@@ -54,14 +68,8 @@ export default function WorkspaceChatAdapter({ workspaceId }) {
   ============================ */
   const handleSend = async () => {
     if (!text.trim()) return;
-
-    try {
-      await sendMessage(workspaceId, text);
-      setText("");
-      setIsTyping(false);
-    } catch (err) {
-      console.error("Send failed", err);
-    }
+    await sendMessage(workspaceId, text);
+    setText("");
   };
 
   /* ============================
@@ -69,30 +77,31 @@ export default function WorkspaceChatAdapter({ workspaceId }) {
   ============================ */
   const handleInvite = async () => {
     if (!inviteEmail.trim()) return;
-
     try {
       setInviting(true);
       await inviteMember(workspaceId, inviteEmail);
       alert("Invite sent");
       setInviteEmail("");
-    } catch (err) {
-      alert("Failed to send invite");
     } finally {
       setInviting(false);
     }
   };
 
   /* ============================
-     HANDLE TYPING (FRONTEND ONLY)
+     HANDLE TYPING (🔥 FIXED)
   ============================ */
   const handleTyping = (value) => {
     setText(value);
-    setIsTyping(true);
 
-    clearTimeout(typingTimeout.current);
-    typingTimeout.current = setTimeout(() => {
-      setIsTyping(false);
-    }, 1500);
+    // throttle typing signal
+    if (!typingCooldown.current) {
+      sendTyping(workspaceId);
+      typingCooldown.current = true;
+
+      setTimeout(() => {
+        typingCooldown.current = false;
+      }, 1000);
+    }
   };
 
   return (
@@ -106,26 +115,14 @@ export default function WorkspaceChatAdapter({ workspaceId }) {
 
         <span className="workspace-title">Workspace Chat</span>
 
-        {/* INVITE */}
         <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
           <input
             value={inviteEmail}
             onChange={(e) => setInviteEmail(e.target.value)}
             placeholder="Invite by email"
-            style={{
-              padding: "6px 10px",
-              borderRadius: 8,
-              border: "1px solid #00d4ff",
-              background: "#0f1629",
-              color: "#fff"
-            }}
           />
-          <button
-            onClick={handleInvite}
-            disabled={inviting}
-            className="back-btn"
-          >
-            {inviting ? "Sending..." : "Invite"}
+          <button onClick={handleInvite} disabled={inviting}>
+            Invite
           </button>
         </div>
       </div>
@@ -145,14 +142,10 @@ export default function WorkspaceChatAdapter({ workspaceId }) {
         <div ref={bottomRef} />
       </div>
 
-      {/* 🔵 TYPING INDICATOR */}
-      {isTyping && (
-        <div style={{
-          padding: "6px 14px",
-          fontSize: 13,
-          color: "#7dd3ff"
-        }}>
-          Typing…
+      {/* 🔵 TYPING INDICATOR (CRITICAL FIX) */}
+      {typingUser && typingUser !== myEmail && (
+        <div style={{ padding: "6px 12px", fontSize: 13, color: "#7dd3ff" }}>
+          {typingUser} is typing…
         </div>
       )}
 
