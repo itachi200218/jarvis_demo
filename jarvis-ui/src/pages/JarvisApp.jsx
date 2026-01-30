@@ -45,13 +45,14 @@ const [showHistory, setShowHistory] = useState(false);
 const [isJarvisExpanded, setIsJarvisExpanded] = useState(false);
 const [showOverflow, setShowOverflow] = useState(false);
 
-const openNewWindow = (content) => {
+const openNewWindow = ({ chatId, messages }) => {
   setWindows((prev) => [
     ...prev,
     {
       id: Date.now() + Math.random(),
-      content,
-      title: lastCommand,   // ✅ ADD THIS LINE
+      chatId,        // ✅ per-window chat brain
+      messages,      // ✅ per-window message list
+      title: lastCommand,
       minimized: false,
     },
   ]);
@@ -429,31 +430,35 @@ const overflowTabs = minimizedWindows.slice(MAX_VISIBLE_TABS);
 {jarvisReply && (
   <div
     className="command-box jarvis-card"
-    onClick={() => openNewWindow(jarvisReply)}
-
+    onClick={() =>
+      openNewWindow({
+        chatId: crypto.randomUUID(),
+        messages: [
+          { role: "jarvis", text: jarvisReply }
+        ],
+      })
+    }
   >
     <span className="label">JARVIS</span>
 
     <div className="jarvis-card-content">
       <ReactMarkdown
-  components={{
-    pre({ children }) {
-      return <>{children}</>; // 🔥 removes extra outer box
-    },
-    code({ inline, children }) {
-      if (inline) return <code>{children}</code>;
-      return (
-        <JarvisCodeBlock>
-          {String(children).trim()}
-        </JarvisCodeBlock>
-      );
-    },
-  }}
->
-  {jarvisReply}
-</ReactMarkdown>
-
-
+        components={{
+          pre({ children }) {
+            return <>{children}</>;
+          },
+          code({ inline, children }) {
+            if (inline) return <code>{children}</code>;
+            return (
+              <JarvisCodeBlock>
+                {String(children).trim()}
+              </JarvisCodeBlock>
+            );
+          },
+        }}
+      >
+        {jarvisReply}
+      </ReactMarkdown>
     </div>
   </div>
 )}
@@ -473,9 +478,10 @@ const overflowTabs = minimizedWindows.slice(MAX_VISIBLE_TABS);
   <JarvisPopup
     key={win.id}
     id={win.id}
-    content={win.content}
-    minimized={win.minimized}   // ✅ ADD
-    onMinimize={(id) =>         // ✅ ADD
+    chatId={win.chatId}        // ✅ NEW
+    messages={win.messages}    // ✅ NEW
+    minimized={win.minimized}
+    onMinimize={(id) =>
       setWindows((prev) =>
         prev.map((w) =>
           w.id === id ? { ...w, minimized: true } : w

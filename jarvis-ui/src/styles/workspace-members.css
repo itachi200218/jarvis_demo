@@ -1,0 +1,81 @@
+/* ===========================
+   MEMBERS PANEL
+=========================== */
+
+.workspace-members {
+  width: 240px;
+  padding: 14px 10px;
+  background: rgba(11, 15, 26, 0.9);
+  border-right: 1px solid rgba(0, 212, 255, 0.15);
+  overflow-y: auto;
+}
+
+/* Title */
+.workspace-members h4 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: #7dd3ff;
+  text-transform: uppercase;
+}
+
+/* ===========================
+   MEMBER ROW
+=========================== */
+
+.workspace-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 8px 10px;
+  margin-bottom: 6px;
+
+  border-radius: 10px;
+  cursor: pointer;
+
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.workspace-member:hover {
+  background: rgba(0, 212, 255, 0.08);
+  box-shadow: inset 0 0 12px rgba(0, 212, 255, 0.15);
+}
+
+/* ===========================
+   AVATAR
+=========================== */
+
+.member-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  color: #050812;
+  background: linear-gradient(135deg, #00d4ff, #00ffaa);
+
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.6);
+  flex-shrink: 0;
+}
+
+/* ===========================
+   NAME
+=========================== */
+
+.member-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #e6f1ff;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

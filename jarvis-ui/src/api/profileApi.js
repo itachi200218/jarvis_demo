@@ -100,3 +100,26 @@ export async function uploadProfileAvatar(file) {
 
   return data; // { message, avatar }
 }
+// ==============================
+// 👤 GET OTHER USER PROFILE (READ-ONLY)
+// ==============================
+export async function getUserProfile(email) {
+  const encodedEmail = encodeURIComponent(email);
+
+  const response = await fetch(
+    `${BASE_URL}/auth/user/${encodedEmail}`,
+    {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.detail || "Failed to load user profile");
+  }
+
+  return data; // { name, email, role, avatar }
+}

@@ -30,9 +30,11 @@ def create_workspace(
     workspace = {
         "name": name,
         "members": [{
-            "user_id": current_user["email"],
-            "role": "admin"
-        }],
+        "user_id": current_user["email"],
+        "name": current_user["name"],   # ✅ ADD THIS
+        "role": "admin"
+}],
+
         "created_at": datetime.utcnow()
     }
 
@@ -42,8 +44,27 @@ def create_workspace(
         "message": "Workspace created"
     }
 
+# =====================================================
+# 🔥 NEW — GET MY WORKSPACES (MULTI WORKSPACE SUPPORT)
+# =====================================================
+@router.get("/my")
+def get_my_workspaces(current_user: dict = Depends(get_current_user)):
+    workspaces = workspaces_col.find({
+        "members.user_id": current_user["email"]
+    })
+
+    result = []
+    for ws in workspaces:
+        result.append({
+            "_id": str(ws["_id"]),
+            "name": ws["name"],
+            "members_count": len(ws["members"])
+        })
+
+    return result
+
 # ==============================
-# GET MY INVITES (STATIC ROUTES FIRST)
+# GET MY INVITES
 # ==============================
 @router.get("/invites")
 def get_my_invites(current_user: dict = Depends(get_current_user)):
@@ -68,11 +89,13 @@ def accept_invite(invite_id: str, current_user: dict = Depends(get_current_user)
 
     workspaces_col.update_one(
         {"_id": ObjectId(invite["workspace_id"])},
-        {"$push": {"members": {
+        {"$addToSet": {"members": {
             "user_id": current_user["email"],
+            "name": current_user["name"],
             "role": "member"
         }}}
     )
+
 
     invites_col.update_one(
         {"_id": ObjectId(invite_id)},
@@ -131,12 +154,28 @@ def invite_member(
     if not ws:
         raise HTTPException(404, "Workspace not found")
 
-    is_admin = any(
-        m["user_id"] == current_user["email"] and m["role"] == "admin"
-        for m in ws["members"]
-    )
-    if not is_admin:
-        raise HTTPException(403, "Only admin can invite")
+    # ✅ Ensure inviter is a workspace member
+    if current_user["email"] not in [m["user_id"] for m in ws["members"]]:
+        raise HTTPException(403, "Only workspace members can invite")
+
+    # ✅ CHECK: user already in workspace
+    if user_email in [m["user_id"] for m in ws["members"]]:
+        raise HTTPException(
+            status_code=400,
+            detail="User already belongs to this workspace"
+        )
+
+    # ✅ CHECK: pending invite already exists
+    existing_invite = invites_col.find_one({
+        "workspace_id": workspace_id,
+        "email": user_email,
+        "status": "pending"
+    })
+    if existing_invite:
+        raise HTTPException(
+            status_code=400,
+            detail="Invite already sent to this user"
+        )
 
     invites_col.insert_one({
         "workspace_id": workspace_id,
@@ -228,3 +267,46 @@ def get_typing(workspace_id: str, current_user: dict = Depends(get_current_user)
         return None
 
     return data
+
+# =====================================================
+# 🔥 NEW — LEAVE WORKSPACE (ANYTIME)
+# =====================================================
+@router.post("/{workspace_id}/leave")
+def leave_workspace(
+    workspace_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    ws = workspaces_col.find_one({"_id": ObjectId(workspace_id)})
+    if not ws:
+        raise HTTPException(404, "Workspace not found")
+
+    workspaces_col.update_one(
+        {"_id": ObjectId(workspace_id)},
+        {"$pull": {"members": {"user_id": current_user["email"]}}}
+    )
+
+    return {"message": "Left workspace"}
+# ==============================
+# GET WORKSPACE MEMBERS
+# ==============================
+@router.get("/{workspace_id}/members")
+def get_workspace_members(
+    workspace_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    ws = workspaces_col.find_one({"_id": ObjectId(workspace_id)})
+    if not ws:
+        raise HTTPException(404, "Workspace not found")
+
+    if current_user["email"] not in [m["user_id"] for m in ws["members"]]:
+        raise HTTPException(403, "Access denied")
+
+    return [
+        {
+            "_id": m["user_id"],
+            "email": m["user_id"],
+            "name": m.get("name", m["user_id"].split("@")[0]),
+            "role": m.get("role", "member")
+        }
+        for m in ws.get("members", [])
+    ]

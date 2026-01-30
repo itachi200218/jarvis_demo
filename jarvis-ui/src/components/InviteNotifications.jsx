@@ -15,7 +15,7 @@ export default function InviteNotifications({ onJoin }) {
     loadInvites();
 
     // 🔁 optional polling (Slack-like)
-    const interval = setInterval(loadInvites, 5000);
+    const interval = setInterval(loadInvites, 500);
     return () => clearInterval(interval);
   }, []);
 
@@ -29,33 +29,54 @@ export default function InviteNotifications({ onJoin }) {
     }
   };
 
+  // ==============================
+  // ACCEPT INVITE (WITH ALERT)
+  // ==============================
   const handleAccept = async (inviteId) => {
-    const res = await acceptInvite(inviteId);
-    setInvites(prev => prev.filter(i => i._id !== inviteId));
+    try {
+      const res = await acceptInvite(inviteId);
+      setInvites(prev => prev.filter(i => i._id !== inviteId));
 
-    // 🔥 auto join workspace
-    onJoin(res.data.workspace_id);
+      // 🔥 auto join workspace
+      onJoin(res.data.workspace_id);
+       window.dispatchEvent(new Event("workspace-member-update"));
+    } catch (err) {
+      const message =
+        err?.response?.data?.detail || "Failed to accept invite";
+      alert("⚠️ " + message);
+    }
   };
 
+  // ==============================
+  // REJECT INVITE (WITH ALERT)
+  // ==============================
   const handleReject = async (inviteId) => {
-    await rejectInvite(inviteId);
-    setInvites(prev => prev.filter(i => i._id !== inviteId));
+    try {
+      await rejectInvite(inviteId);
+      setInvites(prev => prev.filter(i => i._id !== inviteId));
+    } catch (err) {
+      const message =
+        err?.response?.data?.detail || "Failed to reject invite";
+      alert("⚠️ " + message);
+    }
   };
 
   if (invites.length === 0) return null;
 
   return (
-    <div style={{
-      position: "fixed",
-      top: 20,
-      right: 20,
-      width: 320,
-      background: "#0b0f1a",
-      border: "1px solid #00d4ff",
-      borderRadius: 12,
-      padding: 12,
-      zIndex: 9999   // 👈 VERY IMPORTANT
-    }}>
+    <div
+      style={{
+        position: "fixed",
+        top: 20,
+        right: 20,
+        width: 320,
+        background: "#0b0f1a",
+        border: "1px solid #00d4ff",
+        borderRadius: 12,
+        padding: 12,
+        zIndex: 9999 // 👈 VERY IMPORTANT
+      }}
+    >
       <h4 style={{ color: "#7dd3ff" }}>🔔 Workspace Invites</h4>
 
       {invites.map(invite => (
@@ -69,7 +90,7 @@ export default function InviteNotifications({ onJoin }) {
           }}
         >
           <p style={{ color: "#e6f1ff", fontSize: 14 }}>
-            <b>{invite.invited_by}</b> invited you to<br />
+            <b>{invite.invited_by}</b> invited you to <br />
             <b>{invite.workspace_name}</b>
           </p>
 

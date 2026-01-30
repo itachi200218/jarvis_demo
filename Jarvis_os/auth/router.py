@@ -90,6 +90,28 @@ def get_my_profile(current_user: dict = Depends(get_current_user)):
         "secure_mode": current_user.get("secure_mode", False),
         "avatar": current_user.get("avatar")
     }
+# ==============================
+# 👤 GET PUBLIC USER PROFILE (READ-ONLY)
+# ==============================
+@router.get("/user/{email}")
+def get_user_profile(
+    email: str,
+    current_user: dict = Depends(get_current_user),
+):
+    user = users_collection.find_one(
+        {"email": email},
+        {"password": 0}  # 🔐 NEVER expose password
+    )
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    return {
+        "name": user.get("name"),
+        "email": user.get("email"),
+        "role": user.get("role", "guest"),
+        "avatar": user.get("avatar"),
+    }
 
 # ==============================
 # ✏️ UPDATE PROFILE

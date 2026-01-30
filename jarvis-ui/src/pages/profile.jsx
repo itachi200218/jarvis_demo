@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   getMyProfile,
   updateProfileName,
   changePassword,
-  uploadProfileAvatar
+  uploadProfileAvatar,
+  getUserProfile, // ✅ NEW (for other users)
 } from "../api/profileApi";
 import { useAuth } from "../context/authcontext_temp.jsx";
 import "../App.css";
 
 export default function Profile() {
   const navigate = useNavigate();
+  const { email } = useParams();          // ✅ NEW
+  const isMyProfile = !email;             // ✅ NEW
 
-  // 🔥 ADDED user (NOT changing anything else)
   const { user, logout, refreshUser } = useAuth();
 
   const [profile, setProfile] = useState(null);
@@ -29,27 +31,29 @@ export default function Profile() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
 
-  // 🖼 Avatar states
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   // =========================
-  // LOAD PROFILE
+  // LOAD PROFILE (FIXED)
   // =========================
   useEffect(() => {
     async function loadProfile() {
       try {
-        const data = await getMyProfile();
+        const data = email
+          ? await getUserProfile(decodeURIComponent(email)) // 👈 OTHER USER
+          : await getMyProfile();                            // 👈 ME
+
         setProfile(data);
         setNewName(data.name);
       } catch (err) {
-        setError(err.message || "Not authenticated");
+        setError(err.message || "Failed to load profile");
       } finally {
         setLoading(false);
       }
     }
     loadProfile();
-  }, []);
+  }, [email]);
 
   // =========================
   // UPDATE NAME
@@ -101,14 +105,11 @@ export default function Profile() {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Instant preview
     setAvatarPreview(URL.createObjectURL(file));
 
     try {
       setUploadingAvatar(true);
       await uploadProfileAvatar(file);
-
-      // Refresh user from backend
       await refreshUser();
       const updated = await getMyProfile();
       setProfile(updated);
@@ -122,9 +123,7 @@ export default function Profile() {
   // =========================
   // UI STATES
   // =========================
-  if (loading) {
-    return <div className="status">🔄 Loading profile…</div>;
-  }
+  if (loading) return <div className="status">🔄 Loading profile…</div>;
 
   if (error) {
     return (
@@ -150,58 +149,63 @@ export default function Profile() {
 
         <div className="profile-card">
 
-          {/* 🖼 PROFILE AVATAR */}
+          {/* AVATAR */}
           <div className="profile-avatar-section">
             <img
-              src={
-                avatarPreview ||
-                profile.avatar ||
-                "/default-avatar.png"
-              }
+              src={avatarPreview || profile.avatar || "/default-avatar.png"}
               alt="Profile"
               className="profile-avatar"
             />
 
-            <label className="avatar-upload-btn">
-              {uploadingAvatar ? "UPLOADING..." : "CHANGE PHOTO"}
-              <input
-                type="file"
-                accept="image/png, image/jpeg"
-                hidden
-                onChange={handleAvatarUpload}
-              />
-            </label>
+            {isMyProfile && (
+              <label className="avatar-upload-btn">
+                {uploadingAvatar ? "UPLOADING..." : "CHANGE PHOTO"}
+                <input
+                  type="file"
+                  accept="image/png, image/jpeg"
+                  hidden
+                  onChange={handleAvatarUpload}
+                />
+              </label>
+            )}
           </div>
 
           <p><strong>Name:</strong> {profile.name}</p>
           <p><strong>Email:</strong> {profile.email}</p>
 
-          {/* 🔥 FIXED ROLE DISPLAY (LOGIN STATE, NOT DB) */}
           <p>
             <strong>Role:</strong>{" "}
-            {user ? user.role.toUpperCase() : "GUEST"}
+            {isMyProfile && user ? user.role.toUpperCase() : "USER"}
           </p>
 
           <p>
             <strong>Secure Mode:</strong>{" "}
             {profile.secure_mode ? "ENABLED 🔐" : "DISABLED"}
           </p>
+
+          {!isMyProfile && (
+            <p style={{ opacity: 0.6 }}>
+              Read-only profile
+            </p>
+          )}
         </div>
 
-        <div className="profile-actions">
-          <button onClick={() => setEditMode(true)}>EDIT PROFILE</button>
-          <button onClick={() => setPasswordMode(true)}>CHANGE PASSWORD</button>
+        {isMyProfile && (
+          <div className="profile-actions">
+            <button onClick={() => setEditMode(true)}>EDIT PROFILE</button>
+            <button onClick={() => setPasswordMode(true)}>CHANGE PASSWORD</button>
 
-          <button
-            className="danger"
-            onClick={() => {
-              logout();
-              navigate("/");
-            }}
-          >
-            LOGOUT
-          </button>
-        </div>
+            <button
+              className="danger"
+              onClick={() => {
+                logout();
+                navigate("/");
+              }}
+            >
+              LOGOUT
+            </button>
+          </div>
+        )}
 
         {editMode && (
           <div className="profile-modal">

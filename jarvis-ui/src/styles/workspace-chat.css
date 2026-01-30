@@ -4,6 +4,9 @@ html, body, #root {
   margin: 0;
   background: #050812;
 }
+html, body {
+  overflow: hidden;   /* 🔥 STOP PAGE SNAP */
+}
 
 /* ===== ROOT CONTAINER ===== */
 .workspace-chat {
@@ -11,38 +14,57 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   background: radial-gradient(circle at top, #0d1b2a, #050812);
+  overflow: hidden;
+
+  padding-top: 30px;   /* 👈 moves entire page down */
 }
 
 /* ===== HEADER ===== */
 .workspace-chat-header {
-  height: 60px;
+  height: 48px;
+  padding: 0 12px;
+
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 0 18px;
+  align-items: center;        /* ✅ vertical alignment */
+  justify-content: space-between; /* ✅ left vs right */
 
   background: rgba(11, 15, 26, 0.9);
   backdrop-filter: blur(12px);
-
-  border-bottom: 1px solid rgba(0, 212, 255, 0.3);
-  box-shadow: 0 0 25px rgba(0, 212, 255, 0.15);
+  border-bottom: 1px solid rgba(0, 212, 255, 0.25);
 }
+
+/* ===== FORCE SMALL HEADER BUTTONS ===== */
+.workspace-chat-header .back-btn {
+  padding: 4px 10px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+
+  font-size: 12px !important;
+  line-height: 1 !important;
+
+  border-radius: 8px !important;
+}
+
 
 .back-btn {
   background: transparent;
-  border: 1px solid rgba(0, 212, 255, 0.45);
+  border: 1px solid rgba(0, 212, 255, 0.35);
   color: #7dd3ff;
-  padding: 8px 14px;
-  border-radius: 10px;
-  font-size: 14px;
+
+  padding: 5px 10px;          /* 🔥 SMALL */
+  height: 32px;               /* 🔥 FIXED HEIGHT */
+  border-radius: 8px;
+  font-size: 12px;            /* 🔥 SMALL TEXT */
+
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .back-btn:hover {
-  background: rgba(0, 212, 255, 0.15);
-  box-shadow: 0 0 15px rgba(0, 212, 255, 0.6);
+  background: rgba(0, 212, 255, 0.12);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
 }
+
 
 .workspace-title {
   font-size: 15px;
@@ -59,14 +81,17 @@ html, body, #root {
   background: rgba(11, 15, 26, 0.85);
   backdrop-filter: blur(14px);
 
-  border-radius: 18px;
-  margin: 12px;
+  margin: 6px 8px;              /* 🔥 smaller margin */
+  border-radius: 12px;          /* 🔥 less curve */
 
-  border: 1px solid rgba(0, 212, 255, 0.35);
+  border: 1px solid rgba(0, 212, 255, 0.3);
 
   box-shadow:
-    inset 0 0 45px rgba(0, 212, 255, 0.12),
-    0 0 45px rgba(0, 212, 255, 0.18);
+    inset 0 0 35px rgba(0, 212, 255, 0.1),
+    0 0 30px rgba(0, 212, 255, 0.15);
+}
+.workspace-chat-box {
+  min-height: 0;      /* 🔥 FLEX SCROLL FIX */
 }
 
 /* ===== SCROLLBAR ===== */
@@ -203,4 +228,151 @@ html, body, #root {
 
 .workspace-input button:active {
   transform: scale(0.96);
+}
+/* ===== INVITE AREA ===== */
+.invite-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* BIG EMAIL INPUT */
+.invite-input {
+  width: 320px;            /* 🔥 VERY BIG */
+  height: 36px;            /* 🔥 TALL */
+  padding: 0 14px;
+
+  font-size: 14px;
+
+  background: #0f1629;
+  color: #e6f1ff;
+
+  border: 1px solid rgba(0, 212, 255, 0.45);
+  border-radius: 10px;
+  outline: none;
+}
+
+.invite-input:focus {
+  border-color: #00d4ff;
+  box-shadow: 0 0 18px rgba(0, 212, 255, 0.6);
+}
+
+/* INVITE BUTTON (MEDIUM) */
+.invite-btn {
+  height: 36px;
+  padding: 0 18px;
+  font-size: 13px;
+  border-radius: 10px;
+
+  background: linear-gradient(135deg, #007bff, #00d4ff);
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+/* =========================
+   BIG INVITE INPUT (FINAL)
+========================= */
+
+.workspace-chat-header .invite-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 🔥 VERY BIG EMAIL INPUT */
+.workspace-chat-header .invite-input {
+  width: 420px !important;      /* ⬅️ BIG WIDTH */
+  height: 42px !important;      /* ⬅️ BIG HEIGHT */
+
+  padding: 0 18px !important;
+  font-size: 15px !important;
+
+  background: #0f1629;
+  color: #e6f1ff;
+
+  border: 1px solid rgba(0, 212, 255, 0.5);
+  border-radius: 12px;
+  outline: none;
+}
+
+.workspace-chat-header .invite-input:focus {
+  border-color: #00d4ff;
+  box-shadow: 0 0 22px rgba(0, 212, 255, 0.65);
+}
+
+/* 🔥 INVITE BUTTON (NORMAL SIZE) */
+.workspace-chat-header .invite-btn {
+  height: 42px;
+  padding: 0 20px;
+  font-size: 13px;
+
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+
+  background: linear-gradient(135deg, #007bff, #00d4ff);
+  color: white;
+}
+/* ======================================
+   ADVANCED POLISH (NO STRUCTURE CHANGES)
+====================================== */
+
+/* Subtle depth for entire chat page */
+.workspace-chat {
+  box-shadow:
+    inset 0 0 60px rgba(0, 212, 255, 0.08),
+    inset 0 0 120px rgba(0, 212, 255, 0.04);
+}
+
+/* Header feels more premium */
+.workspace-chat-header {
+  box-shadow:
+    inset 0 -1px rgba(0, 212, 255, 0.25),
+    0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+/* Buttons feel more tactile */
+.back-btn {
+  box-shadow: inset 0 0 0 rgba(0, 212, 255, 0);
+}
+
+.back-btn:hover {
+  box-shadow:
+    inset 0 0 12px rgba(0, 212, 255, 0.25),
+    0 0 12px rgba(0, 212, 255, 0.35);
+}
+
+/* Chat box feels like a screen */
+.workspace-chat-box {
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.02),
+      transparent 120px
+    );
+}
+
+/* Messages feel slightly elevated */
+.workspace-message {
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Jarvis messages get subtle emphasis */
+.workspace-message.jarvis {
+  box-shadow:
+    0 0 14px rgba(0, 212, 255, 0.25);
+}
+
+/* Input area feels grounded */
+.workspace-input {
+  box-shadow:
+    0 -2px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Inputs feel responsive but calm */
+.workspace-input input:focus {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 212, 255, 0.45),
+    0 0 12px rgba(0, 212, 255, 0.35);
 }
